@@ -28,6 +28,19 @@ awk '/^Hardware|^\(!\)/ {exit} /^  [^ ]/ {sub(",.*", "", $1); print $1}' out.txt
 LC_ALL=C sort -o real.txt real.txt; LC_ALL=C sort -o said.txt said.txt
 diff real.txt said.txt && echo "RESULT $(wc -l < real.txt) permissions, the same as in the finished app"
 
+# The same list as JSON
+run permissions -Ppermblame.json=build/out/report.json > json.txt
+need json.txt "Wrote JSON report to"
+python3 - app/build/out/report.json > json-said.txt <<'P'
+import sys, json
+r = json.load(open(sys.argv[1]))
+assert r['variant'] == 'release'
+assert any(l.get('through', '').startswith('com.google.android.gms:play-services-ads') for e in r['entries'] for l in e['libraries'])
+print('\n'.join(sorted(e['name'].replace('android.permission.', '', 1) for e in r['entries'] if e['kind'].startswith('permission'))))
+P
+LC_ALL=C sort -o json-said.txt json-said.txt
+diff real.txt json-said.txt && echo "RESULT the JSON has the same"
+
 must_fail checkPermissions; need err.txt "There is no permissions.txt yet"
 run savePermissions
 run checkPermissions

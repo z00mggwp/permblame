@@ -56,6 +56,37 @@ fun report(lines: List<Line>, variant: String): String = buildString {
 
 private fun detail(r: Request) = if (r.detail.isEmpty()) "" else ", ${r.detail}"
 
+private fun jsonString(value: String): String = buildString(value.length + 2) {
+    append('"')
+    for (ch in value) {
+        when (ch) {
+            '\\' -> append("\\\\")
+            '"' -> append("\\\"")
+            '\n' -> append("\\n")
+            '\r' -> append("\\r")
+            '\t' -> append("\\t")
+            else -> if (ch < ' ') append("\\u%04x".format(ch.code)) else append(ch)
+        }
+    }
+    append('"')
+}
+
+/** JSON view of the same report printed by [report], without extra dependencies */
+fun toJson(lines: List<Line>, variant: String): String = buildString {
+    append("{\"variant\":${jsonString(variant)},\"entries\":[")
+    lines.forEachIndexed { index, line ->
+        if (index > 0) append(',')
+        val libs = line.libraries.joinToString(",") { lib ->
+            val via = if (lib.path.size > 1) ",\"through\":${jsonString(lib.path.first())}" else ""
+            "{\"name\":${jsonString(lib.name)}$via}"
+        }
+        append("{\"kind\":${jsonString(line.request.kind)},\"name\":${jsonString(line.request.name)}")
+        if (line.request.detail.isNotEmpty()) append(",\"detail\":${jsonString(line.request.detail)}")
+        append(",\"sensitive\":${line.request.isSensitive()},\"ownApp\":${line.ownApp},\"libraries\":[$libs]}")
+    }
+    append("]}\n")
+}
+
 /** The file that is kept in git */
 fun toFile(requests: Set<Request>) = "# What the app asks for. Made by permblame: ./gradlew savePermissions\n" + requests.sorted().joinToString("") { "$it\n" }
 

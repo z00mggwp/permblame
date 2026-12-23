@@ -61,6 +61,8 @@ class PermblamePlugin : Plugin<Project> {
             val graph = variant.runtimeConfiguration.incoming.resolutionResult.rootComponent
             // With flavors there are several. Each has its own file then.
             val file = project.layout.projectDirectory.file(if (variant.name == "release") "permissions.txt" else "permissions-${variant.name}.txt")
+            val end = if (variant.name == "release") "" else "-${variant.name}"
+            val json = project.providers.gradleProperty("permblame.json").map { it.removeSuffix(".json") + end + ".json" }
 
             fun register(prefix: String, what: Mode) = project.tasks.register(prefix + name, PermblameTask::class.java) {
                 group = "permblame"
@@ -73,6 +75,7 @@ class PermblamePlugin : Plugin<Project> {
                 libraries.set(manifests.resolvedArtifacts.zip(graph) { found, root -> describe(found, root) })
                 saved.set(file)
                 saveTask.set("savePermissions$name")
+                jsonOutput.set(project.layout.projectDirectory.file(json))
                 sourceSets.set(listOfNotNull("main", variant.buildType, variant.flavorName?.takeIf { it.isNotEmpty() }, variant.name) + variant.productFlavors.map { it.second })
             }
 
@@ -133,6 +136,7 @@ abstract class PermblameTask : DefaultTask() {
     @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val libraryFiles: ConfigurableFileCollection
     @get:Internal abstract val libraries: ListProperty<String>
     @get:Internal abstract val saved: RegularFileProperty
+    @get:Internal abstract val jsonOutput: RegularFileProperty
 
     init {
         outputs.upToDateWhen { false }
@@ -148,7 +152,16 @@ abstract class PermblameTask : DefaultTask() {
         val lines = whoAsked(readManifest(merged.get().asFile), ownRequests, found)
         val file = saved.get().asFile
         when (mode.get()) {
-            Mode.SHOW -> logger.quiet(report(lines, variantName.get()).trimEnd())
+            Mode.SHOW -> {
+                val out = jsonOutput.orNull?.asFile
+                if (out != null) {
+                    out.parentFile?.mkdirs()
+                    out.writeText(toJson(lines, variantName.get()))
+                    logger.quiet("Wrote JSON report to ${out.path}.")
+                } else {
+                    logger.quiet(report(lines, variantName.get()).trimEnd())
+                }
+            }
             Mode.SAVE -> {
                 file.writeText(toFile(lines.map { it.request }.toSet()))
                 logger.quiet("Saved ${lines.size} entries to ${file.name}. Keep it in git.")

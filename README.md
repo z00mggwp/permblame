@@ -40,7 +40,7 @@ buildscript {
         maven("https://jitpack.io")
     }
     dependencies {
-        classpath("com.github.z00mggwp:permblame:v0.1.0")
+        classpath("com.github.z00mggwp:permblame:v0.2.0")
     }
 }
 ```
@@ -52,6 +52,8 @@ apply(plugin = "io.github.z00mggwp.permblame")
 ```
 
 It needs Android Gradle Plugin 8.1 and Gradle 8.0 or newer. It works with the configuration cache.
+
+For other programs, `./gradlew permissions -Ppermblame.json=build/permissions.json` writes the list as JSON. The path starts at the folder of the app. With flavors each one gets its own file, like `permissions-freeRelease.json`.
 
 ## Stop new permissions
 

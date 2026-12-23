@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- `-Ppermblame.json=FILE` writes the list as JSON. Thanks to @ggscavazza
+
 ## 0.1.0
 
 First version.

@@ -58,4 +58,15 @@ class ReportTest {
         val text = difference(setOf("$internet", "permission a.OLD"), lines)
         assertEquals("  new   $phone   (!)\n        from com.x:ads:1 (through com.y:sdk:2)\n  gone  permission a.OLD\n", text)
     }
+
+    @Test
+    fun `writes the report as json`() {
+        val json = toJson(lines, "release")
+        assertTrue(json, json.startsWith("""{"variant":"release","entries":["""))
+        assertTrue(json, """"name":"android.permission.INTERNET"""" in json)
+        assertTrue(json, """"sensitive":true,"ownApp":false,"libraries":[{"name":"com.x:ads:1","through":"com.y:sdk:2"}]""" in json)
+        val escaped = toJson(whoAsked(setOf(Request("permission", "a.\"B\\c")), emptySet(), emptyList()), "rel\"v")
+        assertTrue(escaped, """"variant":"rel\"v"""" in escaped)
+        assertTrue(escaped, """"name":"a.\"B\\c"""" in escaped)
+    }
 }
