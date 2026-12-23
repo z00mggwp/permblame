@@ -1,3 +1,5 @@
+> **Note:** This project is no longer actively developed. The code and releases stay available.
+
 # permblame
 
 [![CI](https://github.com/z00mggwp/permblame/actions/workflows/ci.yml/badge.svg)](https://github.com/z00mggwp/permblame/actions/workflows/ci.yml)
